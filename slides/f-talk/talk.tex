@@ -1,0 +1,101 @@
+\documentclass[aspectratio=169]{beamer}
+\usepackage{fontspec}
+\setmainfont{Arial}
+\setsansfont{Arial}
+\usepackage[english,russian]{babel}
+\usepackage{booktabs,amsmath}
+\definecolor{ink}{HTML}{183047}
+\definecolor{accent}{HTML}{AC4B21}
+\setbeamercolor{structure}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamersize{text margin left=0.85cm,text margin right=0.85cm}
+\newcommand{\key}[1]{\textcolor{accent}{\textbf{#1}}}
+\begin{document}
+
+\begin{frame}[plain]
+{\small ВМК МГУ \hfill Моя первая научная статья}
+\vfill
+{\Huge\bfseries CRISP\par}
+\medskip
+{\Large Как получить обучающие данные\par из PDF без ручной разметки\par}
+\vfill
+Роман Акрамов \hfill Научный руководитель: Р.~В.~Ищенко
+\end{frame}
+
+\begin{frame}{Из учебников получаем два набора данных}
+{\centering\large PDF $\longrightarrow$ OCR и очистка $\longrightarrow$ самоигра $\longrightarrow$ отбор\par}
+\medskip
+\textbf{После очистки:} корпус для предобучения.\\
+\textbf{После отбора:} вопросы и ответы для SFT и RL.
+\vspace{8pt}
+\textbf{Вход:} русскоязычные учебные документы по общим STEM-дисциплинам, линейной алгебре, вероятности и статистике.
+
+\medskip
+\textbf{Вопрос:} помогают ли эти данные дообучать модель так же, как открытые наборы?
+\end{frame}
+
+\begin{frame}{Самоигра поощряет вопросы на границе возможностей модели}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.46\textwidth}
+\textbf{Challenger} видит фрагмент и составляет вопрос с эталонным ответом.
+
+\medskip
+\textbf{Reasoner} не видит фрагмент и отвечает несколько раз.
+\end{column}
+\begin{column}{0.49\textwidth}
+Если $p$ --- доля верных ответов, то
+\[v=p(1-p), \qquad \max v\text{ при }p=0.5.\]
+Награда Challenger максимальна, когда верна примерно половина ответов.
+\end{column}
+\end{columns}
+\bigskip
+\textbf{Отбор:} отдельный LLM-судья проверяет, среди прочего, самодостаточность вопроса и корректность ответа.
+\end{frame}
+
+\begin{frame}{CRISP улучшает Base и даёт наибольшее среднее на Instruct}
+\centering
+{\small Qwen3-14B, одинаковый рецепт GRPO, средняя acc@1 по 9 бенчмаркам, \%}
+\medskip
+
+\begin{tabular}{lrr}
+\toprule
+Данные для GRPO & Base & Instruct \\
+\midrule
+Без дополнительного GRPO & 58.9 & 75.2 \\
+GSM8K & 65.7 & 75.2 \\
+DAPO-Math & 63.8 & 65.7 \\
+DeepMath & 64.1 & 67.9 \\
+\key{CRISP} & \key{63.0} & \key{77.3} \\
+\bottomrule
+\end{tabular}
+
+\medskip
+\raggedright
+\textbf{Base:} +4.1 п.п., ниже GSM8K. \quad \textbf{Instruct:} +2.1 п.п., без вывода о значимости.
+\end{frame}
+
+\begin{frame}{Корпус и вопросы проверены отдельно}
+\begin{tabular}{@{}p{0.26\textwidth}p{0.66\textwidth}@{}}
+\textbf{Корпус} & В пробе на Qwen3-14B-Instruct перплексия снизилась на 28.1\%; у OpenWebMath --- на 27.6\%. \\[8pt]
+\textbf{QA-датасет} & На общих STEM-вопросах получен прирост; в узких областях на Base открытые предметные наборы пока сильнее. \\
+\end{tabular}
+\bigskip
+
+\textbf{Вывод:} из PDF без ручной разметки можно получить и корпус, и QA-датасет, полезный для дообучения.
+\end{frame}
+
+\begin{frame}{Запасной слайд: вклад и границы сравнения}
+\small
+\begin{itemize}
+\item \textbf{Что взято из SPICE:} две роли и награда за дисперсию. WIST тоже использует близкую схему самоигры; DARC задаёт уровни сложности явно.
+\item \textbf{Вклад CRISP:} полный конвейер от PDF до двух отдельно проверенных наборов данных, с отбором QA отдельным судьёй.
+\item \textbf{Абляция:} LinAlgBench-EN на Base: 45.9\% с обучаемым Reasoner против 42.6\% с замороженным.
+\item \textbf{Ограничения:} один язык источников, одна модель в основном сравнении, приближённая оценка шума и зависимость от LLM-судьи.
+\end{itemize}
+\medskip
+\footnotesize SPICE: arXiv:2510.24684 \quad WIST: arXiv:2603.22352 \quad DARC: arXiv:2601.13761
+\end{frame}
+\end{document}

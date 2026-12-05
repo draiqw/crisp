@@ -22,7 +22,8 @@
 - [Код](code)
 - [Статья (PDF)](paper/main.pdf), [исходник](paper/main.tex)
 - [Слайд O-slide, 23.10 (PDF)](slides/23-10/main.pdf), [исходник](slides/23-10/main.tex), [текст](slides/23-10/talk_script.md)
-- [Доклад на 3 минуты, 13.11](slides/13-11/talk.tex), [текст](slides/13-11/talk_script.md)
+- [Промежуточный доклад M-talk, 13.11 (PDF)](slides/13-11/talk.pdf), [исходник](slides/13-11/talk.tex), [текст](slides/13-11/talk_script.md)
+- [Финальный доклад F-talk (PDF)](slides/f-talk/talk.pdf), [исходник](slides/f-talk/talk.tex), [текст и ответы на вопросы](slides/f-talk/talk_script.md)
 
 ## Описание проекта
 
