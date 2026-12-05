@@ -59,25 +59,31 @@
 Москва, 2026
 \end{frame}
 
+% ---------- Постановка задачи ----------
+\begin{frame}{Математическая постановка}
+\small
+\textbf{Дано.} Набор PDF $X$, исходная модель $\pi_0$ (Qwen3-14B Base или Instruct).
+
+\medskip
+\textbf{Найти.} Преобразование $F(X)=(C,D)$ без ручной разметки, где $C$ --- корпус текстов, $D=\{(q_i,a_i)\}$ --- набор вопросов с проверяемыми ответами.
+
+\medskip
+\textbf{Критерий.} Сравнить с открытыми наборами при одинаковом рецепте обучения:
+\[
+\begin{aligned}
+ J_{\mathrm{QA}}(D)
+   &= A\bigl(\mathrm{GRPO}(\pi_0,D)\bigr)-A(\pi_0), \\
+ J_{\mathrm{PPL}}(C)
+   &= 100\left(1-\frac{\mathrm{PPL}_{\mathrm{после}}(C)}{\mathrm{PPL}_{\mathrm{до}}(C)}\right).
+\end{aligned}
+\]
+$A$ --- средняя acc@1 по девяти тестам; PPL считаем на отложенных данных. Оба критерия: больше --- лучше.
+\end{frame}
+
 % ---------- Схема из статьи ----------
 \begin{frame}{От PDF до обучающих данных}
 \centering
 \includegraphics[height=0.88\textheight]{pipeline_factory.pdf}
-\end{frame}
-
-% ---------- Постановка задачи ----------
-\begin{frame}{Как сравниваем наборы вопросов}
-\textbf{Модель:} Qwen3-14B Base и Instruct.
-
-\medskip
-\textbf{Сравнение:} один рецепт GRPO, разные обучающие наборы.
-
-\medskip
-\textbf{Критерий:} прирост средней точности одного ответа по девяти тестам.
-\[
-  \Delta(D) = \overline{\mathrm{acc@1}}_{\,\text{после GRPO на } D}
-            - \overline{\mathrm{acc@1}}_{\,\text{до GRPO}}
-\]
 \end{frame}
 
 % ---------- Связанные работы ----------
@@ -150,18 +156,45 @@ $\bar\ell$ --- доля верных ответов.
 \end{frame}
 
 % ---------- Итоги ----------
-\begin{frame}{Что дали корпус и вопросы из PDF}
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{@{}lp{0.76\textwidth}@{}}
-\toprule
-Вопросы & Средняя точность после GRPO: Base $+4.1$ п.п., Instruct $+2.1$ п.п. относительно старта. \\
-\addlinespace
-Корпус & Перплексия на Instruct снизилась на $28.1\%$ в пробе продолженного предобучения. Для OpenWebMath --- на $27.6\%$. \\
-\bottomrule
-\end{tabular}
-\medskip
+\begin{frame}{Оба набора получены. На общем STEM вопросы из PDF помогают}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.49\textwidth}
+\small
+\textbf{Вопросы: сравнение после GRPO}
 
-\small На узких задачах открытые предметные наборы для Base пока сильнее.
+\medskip
+\textbf{Base:} 63,0\% --- близко к DAPO-Math и DeepMath (63,8--64,1\%), ниже GSM8K (65,7\%).
+
+\medskip
+\textbf{Instruct:} 77,3\% против 75,2\% у лучшего открытого набора (GSM8K). Статистическое превосходство не установлено.
+
+\medskip
+На узких задачах для Base открытые предметные наборы пока сильнее.
+\end{column}
+\begin{column}{0.47\textwidth}
+\small
+\textbf{Корпус: снижение перплексии}
+
+{\footnotesize Qwen3-14B-Instruct, продолженное предобучение\par}
+\vspace{3pt}
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, scale only axis, width=0.65\linewidth, height=0.28\textheight,
+  xmin=0, xmax=35, xtick={0,10,20,30},
+  ymin=0.5, ymax=2.5, ytick={1,2}, yticklabels={OpenWebMath,CRISP},
+  axis x line*=bottom, axis y line*=left,
+  xmajorgrids, grid style={black!12}, bar width=11pt, bar shift=0pt,
+  xlabel={Снижение PPL, \%}, tick label style={font=\scriptsize},
+  label style={font=\scriptsize}, tick align=outside,
+]
+\addplot[fill=black!30, draw=none] coordinates {(27.6,1)};
+\addplot[fill=orange!78!black, draw=none] coordinates {(28.1,2)};
+\node[anchor=west, inner sep=2pt, font=\scriptsize] at (axis cs:27.6,1) {27,6};
+\node[anchor=west, inner sep=2pt, font=\scriptsize] at (axis cs:28.1,2) {28,1};
+\end{axis}
+\end{tikzpicture}
+\end{column}
+\end{columns}
 \end{frame}
 
 % ---------- Список литературы ----------
