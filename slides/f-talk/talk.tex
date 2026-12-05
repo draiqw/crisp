@@ -60,12 +60,16 @@
 \end{frame}
 
 % ---------- Постановка задачи ----------
-\begin{frame}{Математическая постановка}
+\begin{frame}{Что хотим найти}
 \small
 \textbf{Дано.} Набор PDF $X$, исходная модель $\pi_0$ (Qwen3-14B Base или Instruct).
 
 \medskip
-\textbf{Найти.} Преобразование $F(X)=(C,D)$ без ручной разметки, где $C$ --- корпус текстов, $D=\{(q_i,a_i)\}$ --- набор вопросов с проверяемыми ответами.
+\textbf{Найти.} Способ получить из PDF два набора без ручной разметки:
+\[
+  F(X)=(C,D), \qquad D=\{(q_i,a_i)\}.
+\]
+$C$ --- текстовый корпус; $D$ --- вопросы с проверяемыми ответами.
 
 \medskip
 \textbf{Критерий.} Сравнить с открытыми наборами при одинаковом рецепте обучения:
@@ -155,8 +159,10 @@ $\bar\ell$ --- доля верных ответов.
 \end{frame}
 
 % ---------- 4. Эксперимент ----------
-\begin{frame}{Результаты GRPO по девяти бенчмаркам}
+\begin{frame}{Результаты}
 \centering
+{\small \textbf{Средняя точность по 9 тестам:} Base 58,9$\to$63,0\%; Instruct 75,2$\to$77,3\%.\par}
+\vspace{4pt}
 \includegraphics[width=\textwidth]{oslide_main.pdf}\par
 \vspace{3pt}
 {\footnotesize\raggedright
@@ -164,7 +170,7 @@ $\bar\ell$ --- доля верных ответов.
 \end{frame}
 
 % ---------- Итоги ----------
-\begin{frame}{На общем STEM CRISP сопоставим с открытыми наборами}
+\begin{frame}{Вывод: на общем STEM CRISP сопоставим с открытыми наборами}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{0.49\textwidth}
 \small
