@@ -114,18 +114,22 @@ $\bar\ell$ --- доля верных ответов.
   r_C = \exp\!\Bigl(-\frac{(v - 0.25)^2}{2 \cdot 0.01}\Bigr),
   \quad v = \bar\ell\,(1-\bar\ell)
 \]
+\footnotesize Награда ниже у слишком лёгких и слишком трудных для Reasoner вопросов.
 \end{column}
 \begin{column}{0.48\textwidth}
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  width=\linewidth, height=0.58\textheight,
-  xlabel={$\bar\ell$}, ylabel={$r_C$},
-  xmin=0, xmax=1, ymin=0, ymax=1.05,
-  xtick={0,0.5,1}, ytick={0,1},
+  width=0.96\linewidth, height=0.59\textheight,
+  xlabel={Доля верных ответов Reasoner}, ylabel={Награда Challenger},
+  label style={font=\footnotesize}, tick label style={font=\footnotesize},
+  xmin=0, xmax=1, ymin=0, ymax=1.12,
+  xtick={0,0.5,1}, xticklabels={0\%,50\%,100\%}, ytick={0,0.5,1},
 ]
-\addplot[domain=0:1, samples=100, thick, color=black]
+\addplot[gray, dashed, thin] coordinates {(0.5,0) (0.5,1)};
+\addplot[domain=0:1, samples=101, thick, color=black]
   {exp(-((x*(1-x)) - 0.25)^2 / (2*0.01))};
+\addplot[only marks, mark=*, mark size=2pt, orange!78!black] coordinates {(0.5,1)};
 \end{axis}
 \end{tikzpicture}
 \end{column}
@@ -153,7 +157,10 @@ $\bar\ell$ --- доля верных ответов.
 % ---------- 4. Эксперимент ----------
 \begin{frame}{Результаты GRPO по девяти бенчмаркам}
 \centering
-\includegraphics[width=\textwidth]{oslide_main.pdf}
+\includegraphics[width=\textwidth]{oslide_main.pdf}\par
+\vspace{3pt}
+{\footnotesize\raggedright
+Высота столбца --- точность одного ответа. Серый --- до дополнительного GRPO, цвета --- наборы для GRPO. Усы --- $\pm1$ расчётная стандартная ошибка.\par}
 \end{frame}
 
 % ---------- Итоги ----------
@@ -193,7 +200,8 @@ $\bar\ell$ --- доля верных ответов.
 \node[anchor=west, inner sep=2pt, font=\scriptsize] at (axis cs:27.6,1) {27,6};
 \node[anchor=west, inner sep=2pt, font=\scriptsize] at (axis cs:28.1,2) {28,1};
 \end{axis}
-\end{tikzpicture}
+\end{tikzpicture}\par
+{\footnotesize На сколько процентов снизилась перплексия на отложенных данных. Больше --- лучше.\par}
 \end{column}
 \end{columns}
 \end{frame}
