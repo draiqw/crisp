@@ -29,7 +29,7 @@
 
 % Слайды на основе шаблона ВКР ВМК МГУ.
 
-\title{CRISP: QA-датасет из сырых PDF с помощью самоигры Challenger--Reasoner}
+\title{CRISP: Вопросы и ответы из PDF с помощью самоигры Challenger--Reasoner}
 \author{Акрамов Роман}
 \date{Москва, 2026}
 \begin{document}
@@ -44,7 +44,7 @@
 {\normalsize Акрамов Роман}
 
 \medskip
-{\large\bfseries CRISP: QA-датасет из сырых PDF\\с помощью самоигры Challenger--Reasoner\par}
+{\large\bfseries CRISP: Вопросы и ответы из PDF\\с помощью самоигры Challenger--Reasoner\par}
 
 \medskip
 Финальный доклад
@@ -65,46 +65,31 @@
 \includegraphics[height=0.88\textheight]{pipeline_factory.pdf}
 \end{frame}
 
-% ---------- 1. Постановка задачи ----------
-\begin{frame}{1. Постановка задачи: датасет оценивается по приросту, который он даёт модели при фиксированном рецепте}
-\small
-\textbf{Модель.} Политика $\pi$ --- Qwen3-14B (Base или Instruct); $\mathrm{GRPO}(\pi, D)$ --- дообучение на датасете $D$ по одному рецепту.
+% ---------- Постановка задачи ----------
+\begin{frame}{Как сравниваем наборы вопросов}
+\textbf{Модель:} Qwen3-14B Base и Instruct.
 
 \medskip
-\textbf{Критерий.} Прирост точности относительно исходной модели:
-\[
-  \Delta(D) \;=\; \overline{\mathrm{acc@1}}\bigl(\mathrm{GRPO}(\pi, D)\bigr) \;-\; \overline{\mathrm{acc@1}}(\pi),
-\]
-где $\overline{\mathrm{acc@1}}$ --- среднее по 9 бенчмаркам, по 3 ответа на задачу при $T{=}0.6$.
+\textbf{Сравнение:} один рецепт GRPO, разные обучающие наборы.
 
 \medskip
-\textbf{Гипотеза.} Для датасета CRISP $D_C$, полученного без разметки, и открытых датасетов $D_{\text{open}}$ (GSM8K, DAPO-Math, DeepMath)
+\textbf{Критерий:} прирост средней точности одного ответа по девяти тестам.
 \[
-  \Delta(D_C) \;\approx\; \Delta(D_{\text{open}}) \quad \text{в пределах шума оценки.}
+  \Delta(D) = \overline{\mathrm{acc@1}}_{\,\text{после GRPO на } D}
+            - \overline{\mathrm{acc@1}}_{\,\text{до GRPO}}
 \]
 \end{frame}
 
-% ---------- 2. Обзор существующих решений ----------
-\begin{frame}{2. Обзор существующих решений: RL-дообучению нужны вопросы с ответами, а существующие способы не подходят узким областям}
-\centering
-\footnotesize
-\begin{tabular}{lll}
+% ---------- Связанные работы ----------
+\begin{frame}{Самоигра по документам: SPICE и CRISP}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lp{0.78\textwidth}@{}}
 \toprule
-Работа & Что предлагает & Чего не хватает \\
+SPICE & Challenger задаёт вопросы по документу, Reasoner их решает. Награда зависит от доли верных ответов. \\
 \midrule
-GRPO, Dr.\,GRPO (2024--2025) & RL с проверяемой наградой & нужны вопросы с ответами \\
-Self-Instruct, WizardMath & дистилляция из учителя & ограничена знаниями учителя \\
-R-Zero, Absolute Zero (2025) & самоигра без данных & галлюцинации, дрейф \\
-SPICE (Liu et al., 2025) & самоигра по корпусу & код и данные закрыты, \\
-& & на выходе модель, а не датасет \\
-\midrule
-\textbf{CRISP} & \textbf{самоигра по корпусу} & \textbf{открытый конвейер,} \\
-& & \textbf{на выходе датасет} \\
+CRISP & Используем эту самоигру для подготовки данных из PDF. Отдельный судья проверяет вопросы перед включением в набор. \\
 \bottomrule
 \end{tabular}
-
-\vspace{8pt}
-Награду за дисперсию и две роли берём из SPICE и встраиваем в конвейер от PDF до датасета.
 \end{frame}
 
 % ---------- 3. Самоигра ----------
@@ -141,24 +126,21 @@ $\bar\ell$ --- доля верных ответов.
 \end{columns}
 \end{frame}
 
-% ---------- 4. Практическая часть ----------
-\begin{frame}{4.1. Практическая часть: реализация конвейера на одном узле $8\times$A100}
-\small
-\begin{tabular}{p{0.27\textwidth}p{0.66\textwidth}}
+% ---------- Реализация ----------
+\begin{frame}{Реализация}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}lp{0.76\textwidth}@{}}
 \toprule
-Этап & Реализация \\
-\midrule
-1. OCR & Chandra (Qwen3-VL, Datalab): PDF $\to$ Markdown с формулами в LaTeX и таблицами \\
-2. Очистка и фрагменты & регулярные выражения, разбиение на фрагменты, LLM-оценщик качества (Qwen3-14B, порог $0.6$), извлечение тем \\
-3. Самоигра & Qwen3-14B + две LoRA (Challenger, Reasoner), Dr.\,GRPO; тренер FSDP на GPU 0--4, инференс vLLM на GPU 5--7, горячая замена LoRA без перезапуска \\
-4. Курирование & судья Qwen3.5-27B по рубрике \\
-\midrule
-Оценка датасета & GRPO в \texttt{verl} (FSDP + vLLM), проверка ответов Math-Verify \\
+Распознавание & Chandra: текст, формулы и таблицы из PDF \\
+Очистка & Разбиение текста на фрагменты и оценка их качества \\
+Самоигра & Два LoRA-адаптера Qwen3-14B, по 8 ответов на вопрос \\
+Отбор & Отдельный LLM-судья проверяет вопросы и ответы \\
+Оценка & GRPO в \texttt{verl}, проверка ответов в Math-Verify \\
 \bottomrule
 \end{tabular}
+\medskip
 
-\vspace{6pt}
-Гиперпараметры самоигры: $B{=}64$ фрагмента, $K{=}8$ ответов Reasoner, LoRA ранг 128, lr $10^{-6}$.
+\small Конвейер запускался на одном узле с восемью A100.
 \end{frame}
 
 % ---------- 4. Эксперимент ----------
@@ -167,28 +149,19 @@ $\bar\ell$ --- доля верных ответов.
 \includegraphics[width=\textwidth]{oslide_main.pdf}
 \end{frame}
 
-% ---------- 5. Заключение ----------
-\begin{frame}{5. Заключение: из одних PDF получены и корпус, и QA-датасет}
-\centering
-\small
-\begin{tabular}{lcccc}
+% ---------- Итоги ----------
+\begin{frame}{Что дали корпус и вопросы из PDF}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lp{0.76\textwidth}@{}}
 \toprule
-& \multicolumn{2}{c}{Qwen3-14B-Base} & \multicolumn{2}{c}{Qwen3-14B-Instruct} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Данные GRPO & acc@1, \% & $\Delta$, п.п. & acc@1, \% & $\Delta$, п.п. \\
-\midrule
-без дообучения & $58.9 \pm 1.1$ & --- & $75.2 \pm 1.5$ & --- \\
-GSM8K & $65.7 \pm 1.2$ & ${\approx}+7$ & $75.2 \pm 1.5$ & ${\approx}0$ \\
-DAPO-Math & $63.8 \pm 1.1$ & $+4.9$ & $65.7 \pm 1.2$ & $-9.5$ \\
-DeepMath & $64.1 \pm 1.1$ & $+5.3$ & $67.9 \pm 1.2$ & $-7.2$ \\
-\textbf{CRISP (наш)} & $\mathbf{63.0 \pm 1.1}$ & $\mathbf{+4.1}$ & $\mathbf{77.3 \pm 1.4}$ & $\mathbf{+2.1}$ \\
+Вопросы & Средняя точность после GRPO: Base $+4.1$ п.п., Instruct $+2.1$ п.п. относительно старта. \\
+\addlinespace
+Корпус & Перплексия на Instruct снизилась на $28.1\%$ в пробе продолженного предобучения. Для OpenWebMath --- на $27.6\%$. \\
 \bottomrule
 \end{tabular}
+\medskip
 
-\vspace{8pt}
-\raggedright
-\textbf{Вопросы:} на Base прирост $+4.1$ п.п., на Instruct $+2.1$ п.п. без вывода о значимости.\\
-\textbf{Корпус:} в пробе на Instruct перплексия снизилась на $28.1\%$ (OpenWebMath: $27.6\%$).
+\small На узких задачах открытые предметные наборы для Base пока сильнее.
 \end{frame}
 
 % ---------- Список литературы ----------
