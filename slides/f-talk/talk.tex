@@ -1,101 +1,210 @@
 \documentclass[aspectratio=169]{beamer}
-\usepackage{fontspec}
-\setmainfont{Arial}
-\setsansfont{Arial}
+
+\graphicspath{{../../paper/figures/}{../13-11/figures/}}
+
+% Кириллица: pdfLaTeX -- через T2A, XeLaTeX/LuaLaTeX -- через системные шрифты.
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T2A]{fontenc}
+  \usepackage[utf8]{inputenc}
+\else
+  \usepackage{fontspec}
+  \setmainfont{Arial}
+  \setsansfont{Arial}
+\fi
 \usepackage[english,russian]{babel}
-\usepackage{booktabs,amsmath}
-\definecolor{ink}{HTML}{183047}
-\definecolor{accent}{HTML}{AC4B21}
-\setbeamercolor{structure}{fg=ink}
-\setbeamercolor{frametitle}{fg=ink}
-\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\usepackage{amssymb,amsmath}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\usefonttheme[onlymath]{serif}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{footline}[frame number]
-\setbeamersize{text margin left=0.85cm,text margin right=0.85cm}
-\newcommand{\key}[1]{\textcolor{accent}{\textbf{#1}}}
+\setbeamersize{text margin left=0.5cm,text margin right=0.5cm}
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\setbeamercolor{frametitle}{fg=black}
+\setbeamercolor{structure}{fg=black}
+\setbeamertemplate{itemize items}{--}
+
+% Слайды на основе шаблона ВКР ВМК МГУ.
+
+\title{CRISP: QA-датасет из сырых PDF с помощью самоигры Challenger--Reasoner}
+\author{Акрамов Роман}
+\date{Москва, 2026}
 \begin{document}
 
+% ---------- Титул (по шаблону ВКР ВМК МГУ) ----------
 \begin{frame}[plain]
-{\small ВМК МГУ \hfill Моя первая научная статья}
+\centering\small
+МОСКОВСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ ИМЕНИ М.\,В.~ЛОМОНОСОВА\\
+ФАКУЛЬТЕТ ВЫЧИСЛИТЕЛЬНОЙ МАТЕМАТИКИ И КИБЕРНЕТИКИ
+
 \vfill
-{\Huge\bfseries CRISP\par}
+{\normalsize Акрамов Роман}
+
 \medskip
-{\Large Как получить обучающие данные\par из PDF без ручной разметки\par}
+{\large\bfseries CRISP: QA-датасет из сырых PDF\\с помощью самоигры Challenger--Reasoner\par}
+
+\medskip
+Финальный доклад
+
 \vfill
-Роман Акрамов \hfill Научный руководитель: Р.~В.~Ищенко
+\begin{flushright}
+Научный руководитель:\\
+Р.\,В.~Ищенко
+\end{flushright}
+
+\vfill
+Москва, 2026
 \end{frame}
 
-\begin{frame}{Из учебников получаем два набора данных}
-{\centering\large PDF $\longrightarrow$ OCR и очистка $\longrightarrow$ самоигра $\longrightarrow$ отбор\par}
-\medskip
-\textbf{После очистки:} корпус для предобучения.\\
-\textbf{После отбора:} вопросы и ответы для SFT и RL.
-\vspace{8pt}
-\textbf{Вход:} русскоязычные учебные документы по общим STEM-дисциплинам, линейной алгебре, вероятности и статистике.
-
-\medskip
-\textbf{Вопрос:} помогают ли эти данные дообучать модель так же, как открытые наборы?
-\end{frame}
-
-\begin{frame}{Самоигра поощряет вопросы на границе возможностей модели}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{0.46\textwidth}
-\textbf{Challenger} видит фрагмент и составляет вопрос с эталонным ответом.
-
-\medskip
-\textbf{Reasoner} не видит фрагмент и отвечает несколько раз.
-\end{column}
-\begin{column}{0.49\textwidth}
-Если $p$ --- доля верных ответов, то
-\[v=p(1-p), \qquad \max v\text{ при }p=0.5.\]
-Награда Challenger максимальна, когда верна примерно половина ответов.
-\end{column}
-\end{columns}
-\bigskip
-\textbf{Отбор:} отдельный LLM-судья проверяет, среди прочего, самодостаточность вопроса и корректность ответа.
-\end{frame}
-
-\begin{frame}{CRISP улучшает Base и даёт наибольшее среднее на Instruct}
+% ---------- Схема из статьи ----------
+\begin{frame}{От PDF до обучающих данных}
 \centering
-{\small Qwen3-14B, одинаковый рецепт GRPO, средняя acc@1 по 9 бенчмаркам, \%}
-\medskip
+\includegraphics[height=0.88\textheight]{pipeline_factory.pdf}
+\end{frame}
 
-\begin{tabular}{lrr}
+% ---------- 1. Постановка задачи ----------
+\begin{frame}{1. Постановка задачи: датасет оценивается по приросту, который он даёт модели при фиксированном рецепте}
+\small
+\textbf{Модель.} Политика $\pi$ --- Qwen3-14B (Base или Instruct); $\mathrm{GRPO}(\pi, D)$ --- дообучение на датасете $D$ по одному рецепту.
+
+\medskip
+\textbf{Критерий.} Прирост точности относительно исходной модели:
+\[
+  \Delta(D) \;=\; \overline{\mathrm{acc@1}}\bigl(\mathrm{GRPO}(\pi, D)\bigr) \;-\; \overline{\mathrm{acc@1}}(\pi),
+\]
+где $\overline{\mathrm{acc@1}}$ --- среднее по 9 бенчмаркам, по 3 ответа на задачу при $T{=}0.6$.
+
+\medskip
+\textbf{Гипотеза.} Для датасета CRISP $D_C$, полученного без разметки, и открытых датасетов $D_{\text{open}}$ (GSM8K, DAPO-Math, DeepMath)
+\[
+  \Delta(D_C) \;\approx\; \Delta(D_{\text{open}}) \quad \text{в пределах шума оценки.}
+\]
+\end{frame}
+
+% ---------- 2. Обзор существующих решений ----------
+\begin{frame}{2. Обзор существующих решений: RL-дообучению нужны вопросы с ответами, а существующие способы не подходят узким областям}
+\centering
+\footnotesize
+\begin{tabular}{lll}
 \toprule
-Данные для GRPO & Base & Instruct \\
+Работа & Что предлагает & Чего не хватает \\
 \midrule
-Без дополнительного GRPO & 58.9 & 75.2 \\
-GSM8K & 65.7 & 75.2 \\
-DAPO-Math & 63.8 & 65.7 \\
-DeepMath & 64.1 & 67.9 \\
-\key{CRISP} & \key{63.0} & \key{77.3} \\
+GRPO, Dr.\,GRPO (2024--2025) & RL с проверяемой наградой & нужны вопросы с ответами \\
+Self-Instruct, WizardMath & дистилляция из учителя & ограничена знаниями учителя \\
+R-Zero, Absolute Zero (2025) & самоигра без данных & галлюцинации, дрейф \\
+SPICE (Liu et al., 2025) & самоигра по корпусу & код и данные закрыты, \\
+& & на выходе модель, а не датасет \\
+\midrule
+\textbf{CRISP} & \textbf{самоигра по корпусу} & \textbf{открытый конвейер,} \\
+& & \textbf{на выходе датасет} \\
 \bottomrule
 \end{tabular}
 
-\medskip
-\raggedright
-\textbf{Base:} +4.1 п.п., ниже GSM8K. \quad \textbf{Instruct:} +2.1 п.п., без вывода о значимости.
+\vspace{8pt}
+Награду за дисперсию и две роли берём из SPICE и встраиваем в конвейер от PDF до датасета.
 \end{frame}
 
-\begin{frame}{Корпус и вопросы проверены отдельно}
-\begin{tabular}{@{}p{0.26\textwidth}p{0.66\textwidth}@{}}
-\textbf{Корпус} & В пробе на Qwen3-14B-Instruct перплексия снизилась на 28.1\%; у OpenWebMath --- на 27.6\%. \\[8pt]
-\textbf{QA-датасет} & На общих STEM-вопросах получен прирост; в узких областях на Base открытые предметные наборы пока сильнее. \\
-\end{tabular}
-\bigskip
-
-\textbf{Вывод:} из PDF без ручной разметки можно получить и корпус, и QA-датасет, полезный для дообучения.
-\end{frame}
-
-\begin{frame}{Запасной слайд: вклад и границы сравнения}
+% ---------- 3. Самоигра ----------
+\begin{frame}{Самоигра: награда максимальна при 50\% верных ответов}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.48\textwidth}
 \small
-\begin{itemize}
-\item \textbf{Что взято из SPICE:} две роли и награда за дисперсию. WIST тоже использует близкую схему самоигры; DARC задаёт уровни сложности явно.
-\item \textbf{Вклад CRISP:} полный конвейер от PDF до двух отдельно проверенных наборов данных, с отбором QA отдельным судьёй.
-\item \textbf{Абляция:} LinAlgBench-EN на Base: 45.9\% с обучаемым Reasoner против 42.6\% с замороженным.
-\item \textbf{Ограничения:} один язык источников, одна модель в основном сравнении, приближённая оценка шума и зависимость от LLM-судьи.
-\end{itemize}
+\textbf{Challenger} задаёт вопрос по фрагменту.
+
 \medskip
-\footnotesize SPICE: arXiv:2510.24684 \quad WIST: arXiv:2603.22352 \quad DARC: arXiv:2601.13761
+\textbf{Reasoner} решает его без фрагмента.
+
+\medskip
+$\bar\ell$ --- доля верных ответов.
+\[
+  r_C = \exp\!\Bigl(-\frac{(v - 0.25)^2}{2 \cdot 0.01}\Bigr),
+  \quad v = \bar\ell\,(1-\bar\ell)
+\]
+\end{column}
+\begin{column}{0.48\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\linewidth, height=0.58\textheight,
+  xlabel={$\bar\ell$}, ylabel={$r_C$},
+  xmin=0, xmax=1, ymin=0, ymax=1.05,
+  xtick={0,0.5,1}, ytick={0,1},
+]
+\addplot[domain=0:1, samples=100, thick, color=black]
+  {exp(-((x*(1-x)) - 0.25)^2 / (2*0.01))};
+\end{axis}
+\end{tikzpicture}
+\end{column}
+\end{columns}
 \end{frame}
+
+% ---------- 4. Практическая часть ----------
+\begin{frame}{4.1. Практическая часть: реализация конвейера на одном узле $8\times$A100}
+\small
+\begin{tabular}{p{0.27\textwidth}p{0.66\textwidth}}
+\toprule
+Этап & Реализация \\
+\midrule
+1. OCR & Chandra (Qwen3-VL, Datalab): PDF $\to$ Markdown с формулами в LaTeX и таблицами \\
+2. Очистка и фрагменты & регулярные выражения, разбиение на фрагменты, LLM-оценщик качества (Qwen3-14B, порог $0.6$), извлечение тем \\
+3. Самоигра & Qwen3-14B + две LoRA (Challenger, Reasoner), Dr.\,GRPO; тренер FSDP на GPU 0--4, инференс vLLM на GPU 5--7, горячая замена LoRA без перезапуска \\
+4. Курирование & судья Qwen3.5-27B по рубрике \\
+\midrule
+Оценка датасета & GRPO в \texttt{verl} (FSDP + vLLM), проверка ответов Math-Verify \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+Гиперпараметры самоигры: $B{=}64$ фрагмента, $K{=}8$ ответов Reasoner, LoRA ранг 128, lr $10^{-6}$.
+\end{frame}
+
+% ---------- 4. Эксперимент ----------
+\begin{frame}{Результаты GRPO по девяти бенчмаркам}
+\centering
+\includegraphics[width=\textwidth]{oslide_main.pdf}
+\end{frame}
+
+% ---------- 5. Заключение ----------
+\begin{frame}{5. Заключение: из одних PDF получены и корпус, и QA-датасет}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{Qwen3-14B-Base} & \multicolumn{2}{c}{Qwen3-14B-Instruct} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Данные GRPO & acc@1, \% & $\Delta$, п.п. & acc@1, \% & $\Delta$, п.п. \\
+\midrule
+без дообучения & $58.9 \pm 1.1$ & --- & $75.2 \pm 1.5$ & --- \\
+GSM8K & $65.7 \pm 1.2$ & ${\approx}+7$ & $75.2 \pm 1.5$ & ${\approx}0$ \\
+DAPO-Math & $63.8 \pm 1.1$ & $+4.9$ & $65.7 \pm 1.2$ & $-9.5$ \\
+DeepMath & $64.1 \pm 1.1$ & $+5.3$ & $67.9 \pm 1.2$ & $-7.2$ \\
+\textbf{CRISP (наш)} & $\mathbf{63.0 \pm 1.1}$ & $\mathbf{+4.1}$ & $\mathbf{77.3 \pm 1.4}$ & $\mathbf{+2.1}$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{8pt}
+\raggedright
+\textbf{Вопросы:} на Base прирост $+4.1$ п.п., на Instruct $+2.1$ п.п. без вывода о значимости.\\
+\textbf{Корпус:} в пробе на Instruct перплексия снизилась на $28.1\%$ (OpenWebMath: $27.6\%$).
+\end{frame}
+
+% ---------- Список литературы ----------
+\begin{frame}{Список литературы}
+\scriptsize
+\begin{enumerate}
+\item Shao Z. et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models // arXiv:2402.03300. --- 2024.
+\item Liu Z. et al. Understanding R1-Zero-Like Training: A Critical Perspective // arXiv:2503.20783. --- 2025.
+\item Wang Y. et al. Self-Instruct: Aligning Language Models with Self-Generated Instructions // arXiv:2212.10560. --- 2022.
+\item Luo H. et al. WizardMath: Empowering Mathematical Reasoning for Large Language Models via Reinforced Evol-Instruct // arXiv:2308.09583. --- 2023.
+\item Huang C. et al. R-Zero: Self-Evolving Reasoning LLM from Zero Data // arXiv:2508.05004. --- 2025.
+\item Zhao A. et al. Absolute Zero: Reinforced Self-play Reasoning with Zero Data // arXiv:2505.03335. --- 2025.
+\item Liu B. et al. SPICE: Self-Play In Corpus Environments Improves Reasoning // arXiv:2510.24684. --- 2025.
+\item Sheng G. et al. HybridFlow: A Flexible and Efficient RLHF Framework // arXiv:2409.19256. --- 2024.
+\item Cobbe K. et al. Training Verifiers to Solve Math Word Problems // arXiv:2110.14168. --- 2021.
+\end{enumerate}
+\end{frame}
+
 \end{document}
